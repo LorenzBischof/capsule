@@ -113,8 +113,8 @@ The OpenShift e2e runs against [MicroShift](https://github.com/microshift-io/mic
 (OKD based, no pull secret) in CI. `make e2e-openshift` installs MicroShift directly on
 the host as root (apt, ufw, systemd), so it is meant for the GitHub runner and must
 not be run on a workstation. Specs that cannot run there carry the `skip-on-openshift`
-label. The versions under test are the `MICROSHIFT_TAG_*` entries in the
-[Makefile](./Makefile) and the matrix in the [e2e workflow](./.github/workflows/e2e.yml).
+label. The versions under test are the `MICROSHIFT_TAG_*` entries in
+[Taskfile.yml](./Taskfile.yml) and the matrix in the [e2e workflow](./.github/workflows/e2e.yml).
 Like the KinD lanes, the workflow runs the parallel specs and the serial `config`
 specs as separate jobs per version (`E2E_PHASE=parallel` and `E2E_PHASE=config`).
 `E2E_PHASE` also narrows a local `make e2e-exec` to one phase.
@@ -137,10 +137,11 @@ docker run -d --name msx --privileged --cgroupns=host -p 6443:6443 \
   -v msx-containers:/var/lib/containers -v msx-ms:/var/lib/microshift \
   --tmpfs /run --tmpfs /run/lock -v "$PWD/hack:/hack:ro" msx-ubuntu
 
-# 2. Install MicroShift with the CI script (version tags are read from the Makefile)
+# 2. Install MicroShift with the CI script (version tags are read from Taskfile.yml;
+#    dots in VERSION map to underscores in the Taskfile variable name, e.g. 4.22 -> 4_22)
 VERSION=4.22
-TAG=$(sed -n "s/^MICROSHIFT_TAG_${VERSION} := //p" Makefile)
-INSTALLER_TAG=$(sed -n 's/^MICROSHIFT_TAG_4.22 := //p' Makefile)
+TAG=$(sed -n "s/^.*MICROSHIFT_TAG_${VERSION//./_}: //p" Taskfile.yml)
+INSTALLER_TAG=$(sed -n 's/^.*MICROSHIFT_TAG_4_22: //p' Taskfile.yml)
 docker exec msx /hack/microshift/install.sh "$TAG" "$INSTALLER_TAG"
 docker exec msx ufw allow 6443/tcp   # make the API reachable through the published port
 docker exec msx cat /var/lib/microshift/resources/kubeadmin/kubeconfig > /tmp/ms-kubeconfig
