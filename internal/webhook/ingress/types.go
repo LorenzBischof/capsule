@@ -4,8 +4,6 @@
 package ingress
 
 import (
-	"sort"
-
 	extensionsv1beta1 "k8s.io/api/extensions/v1beta1"
 	networkingv1 "k8s.io/api/networking/v1"
 	networkingv1beta1 "k8s.io/api/networking/v1beta1"
@@ -247,26 +245,4 @@ func (e Extension) HostnamePathsPairs() (pairs map[string]sets.Set[string]) {
 	}
 
 	return pairs
-}
-
-type HostnamesList []string
-
-func (h HostnamesList) Len() int {
-	return len(h)
-}
-
-func (h HostnamesList) Swap(i, j int) {
-	h[i], h[j] = h[j], h[i]
-}
-
-func (h HostnamesList) Less(i, j int) bool {
-	return h[i] < h[j]
-}
-
-func (h HostnamesList) IsStringInList(value string) (ok bool) {
-	sort.Sort(h)
-	i := sort.SearchStrings(h, value)
-	ok = i < h.Len() && h[i] == value
-
-	return ok
 }
