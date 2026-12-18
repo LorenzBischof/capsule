@@ -55,30 +55,8 @@ const (
 	RolebindingLabel   = "capsule.clastix.io/role-binding"
 )
 
-func FreezeLabelTriggers(obj client.Object) bool {
-	return labelTriggers(obj, FreezeLabel, ValueTrue)
-}
-
-func FreezeLabelRemove(obj client.Object) {
-	labelRemove(obj, FreezeLabel)
-}
-
 func OwnerPromotionLabelTriggers(obj client.Object) bool {
 	return labelTriggers(obj, OwnerPromotionLabel, ValueTrue)
-}
-
-func OwnerPromotionLabelRemove(obj client.Object) {
-	labelRemove(obj, OwnerPromotionLabel)
-}
-
-func labelRemove(obj client.Object, anno string) {
-	annotations := obj.GetLabels()
-
-	if _, ok := annotations[anno]; ok {
-		delete(annotations, anno)
-
-		obj.SetLabels(annotations)
-	}
 }
 
 func labelTriggers(obj client.Object, anno string, trigger string) bool {
@@ -131,20 +109,6 @@ func setFilteredLabels(obj *unstructured.Unstructured, filter map[string]struct{
 	}
 
 	obj.SetLabels(labels)
-}
-
-// LabelsChanged indicates if the given label keys have changed.
-func LabelsChanged(keys []string, oldLabels, newLabels map[string]string) bool {
-	for _, key := range keys {
-		oldVal, oldOK := oldLabels[key]
-		newVal, newOK := newLabels[key]
-
-		if oldOK != newOK || oldVal != newVal {
-			return true
-		}
-	}
-
-	return false
 }
 
 func LabelsChangedUnstructured(oldObj, newObj unstructured.Unstructured) bool {
