@@ -14,21 +14,3 @@ func (in OwnerListSpec) FindOwner(name string, kind OwnerKind) OwnerSpec {
 
 	return OwnerSpec{}
 }
-
-type ByKindAndName OwnerListSpec
-
-func (in ByKindAndName) Len() int {
-	return len(in)
-}
-
-func (in ByKindAndName) Less(i, j int) bool {
-	if in[i].Kind.String() != in[j].Kind.String() {
-		return in[i].Kind.String() < in[j].Kind.String()
-	}
-
-	return in[i].Name < in[j].Name
-}
-
-func (in ByKindAndName) Swap(i, j int) {
-	in[i], in[j] = in[j], in[i]
-}
