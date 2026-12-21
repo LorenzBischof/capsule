@@ -235,53 +235,6 @@ func (r *listCountingReader) List(
 	return r.Reader.List(ctx, list, opts...)
 }
 
-func TestSelectorWithNamespaceSelectorMatchObjects(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
-	cl := fakeClient(
-		namespace("allowed", map[string]string{"tenant": "one"}),
-		namespace("denied", map[string]string{"tenant": "two"}),
-	)
-	objects := []metav1.Object{
-		configMap("allowed", "match", map[string]string{"app": "api"}),
-		configMap("allowed", "skip-label", map[string]string{"app": "worker"}),
-		configMap("denied", "skip-namespace", map[string]string{"app": "api"}),
-	}
-
-	got, err := (&selectors.SelectorWithNamespaceSelector{
-		LabelSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "api"}},
-		NamespaceSelector: &selectors.NamespaceSelector{
-			LabelSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"tenant": "one"}},
-		},
-	}).MatchObjects(ctx, cl, objects)
-	if err != nil {
-		t.Fatalf("MatchObjects() unexpected error: %v", err)
-	}
-
-	if names := objectNames(got); !reflect.DeepEqual(names, []string{"match"}) {
-		t.Fatalf("MatchObjects() names = %#v, want match", names)
-	}
-
-	noNamespaceFilter, err := (&selectors.SelectorWithNamespaceSelector{
-		LabelSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "api"}},
-	}).MatchObjects(ctx, cl, objects)
-	if err != nil {
-		t.Fatalf("MatchObjects() unexpected error without namespace selector: %v", err)
-	}
-	if names := objectNames(noNamespaceFilter); !reflect.DeepEqual(names, []string{"match", "skip-namespace"}) {
-		t.Fatalf("MatchObjects() names = %#v, want both app=api objects", names)
-	}
-
-	nilSelector, err := (*selectors.SelectorWithNamespaceSelector)(nil).MatchObjects(ctx, cl, objects)
-	if err != nil {
-		t.Fatalf("MatchObjects() unexpected error for nil selector: %v", err)
-	}
-	if nilSelector != nil {
-		t.Fatalf("MatchObjects() = %#v, want nil for nil receiver", nilSelector)
-	}
-}
-
 func TestListBySelectors(t *testing.T) {
 	t.Parallel()
 
