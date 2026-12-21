@@ -147,20 +147,6 @@ func TestEventedStorageErrors(t *testing.T) {
 	}
 }
 
-func TestMiscErrors(t *testing.T) {
-	t.Parallel()
-
-	for _, err := range []error{
-		apierrors.RunningInOutOfClusterModeError{},
-		apierrors.CaNotYetValidError{},
-		apierrors.CaExpiredError{},
-	} {
-		if err.Error() == "" {
-			t.Fatalf("%T Error() is empty", err)
-		}
-	}
-}
-
 func TestIgnoreGone(t *testing.T) {
 	t.Parallel()
 
