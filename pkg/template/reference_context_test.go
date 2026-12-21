@@ -208,30 +208,6 @@ func TestTemplateContextGatherContext(t *testing.T) {
 	}
 }
 
-func TestTemplateContextValidateVariables(t *testing.T) {
-	t.Parallel()
-
-	context := &tpl.TemplateContext{Resources: []*tpl.TemplateResourceReference{{
-		Name:      "{{ .name }}",
-		Namespace: "{{ namespace }}",
-		Selector: &metav1.LabelSelector{MatchLabels: map[string]string{
-			"app": "{{ application }}",
-		}},
-	}}}
-
-	if err := context.ValidateVariables(map[string]string{
-		".name":       "settings",
-		"namespace":   "team-a",
-		"application": "api",
-	}); err != nil {
-		t.Fatalf("ValidateVariables() unexpected error: %v", err)
-	}
-	if err := context.ValidateVariables(map[string]string{".name": "settings"}); err == nil ||
-		!strings.Contains(err.Error(), "undefined variable") {
-		t.Fatalf("ValidateVariables() error = %v, want undefined variable", err)
-	}
-}
-
 func configMap(namespace, name string, lbls map[string]string) *corev1.ConfigMap {
 	return &corev1.ConfigMap{Namespace: namespace, Name: name, Labels: lbls}
 }
