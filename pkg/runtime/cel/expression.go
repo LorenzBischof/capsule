@@ -296,33 +296,6 @@ func (c *CompiledExpression) EvaluateConditionWithVolume(ctx context.Context, ob
 	return bool(result), nil
 }
 
-// EvaluateStringWithVariables evaluates a compiled string expression using
-// the supplied CEL activation.
-func (c *CompiledExpression) EvaluateStringWithVariables(
-	ctx context.Context,
-	variables map[string]any,
-) (string, error) {
-	if c == nil || c.program == nil {
-		return "", fmt.Errorf("compiled CEL expression is nil")
-	}
-
-	if c.resultType != ResultTypeString {
-		return "", fmt.Errorf("compiled CEL expression %q does not return string", c.expression)
-	}
-
-	value, _, err := c.program.ContextEval(ctx, variables)
-	if err != nil {
-		return "", fmt.Errorf("evaluate CEL expression %q: %w", c.expression, err)
-	}
-
-	result, ok := value.(types.String)
-	if !ok {
-		return "", fmt.Errorf("CEL expression %q returned %T, expected string", c.expression, value)
-	}
-
-	return string(result), nil
-}
-
 func (c *CompiledExpression) EvaluateQuantity(
 	ctx context.Context,
 	object unstructured.Unstructured,
