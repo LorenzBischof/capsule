@@ -37,13 +37,6 @@ func TestAllowedValuesErrorMessages(t *testing.T) {
 	if !strings.Contains(defaultMsg, "premium-.*") {
 		t.Fatalf("DefaultAllowedValuesErrorMessage() = %q, want regex detail", defaultMsg)
 	}
-
-	selectionMsg := apierrors.SelectionListWithDefaultErrorMessage(api.SelectionListWithDefaultSpec{
-		MatchLabels: map[string]string{"class": "gold"},
-	}, "selection: ")
-	if !strings.Contains(selectionMsg, "matching the tenant's label selector") {
-		t.Fatalf("SelectionListWithDefaultErrorMessage() = %q", selectionMsg)
-	}
 }
 
 func TestAllowedValuesErrorMessageWithoutChoices(t *testing.T) {

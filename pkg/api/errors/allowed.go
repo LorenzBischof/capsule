@@ -32,15 +32,6 @@ func AllowedValuesErrorMessage(allowed api.SelectorAllowedListSpec, err string) 
 	return appendAllowedValues(err, extra)
 }
 
-func SelectionListWithDefaultErrorMessage(allowed api.SelectionListWithDefaultSpec, err string) string {
-	var extra []string
-	if len(allowed.MatchLabels) > 0 || len(allowed.MatchExpressions) > 0 {
-		extra = append(extra, "matching the tenant's label selector")
-	}
-
-	return appendAllowedValues(err, extra)
-}
-
 func appendAllowedValues(message string, choices []string) string {
 	message = strings.TrimRight(strings.TrimSpace(message), ":.")
 	if len(choices) == 0 {

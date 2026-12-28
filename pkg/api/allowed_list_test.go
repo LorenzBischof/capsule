@@ -131,20 +131,3 @@ func TestSelectorAllowedListSpec(t *testing.T) {
 	assert.False(t, invalidSelector.SelectorMatch(obj))
 	assert.False(t, invalidSelector.MatchSelectByName(nil))
 }
-
-func TestSelectionListWithDefaultSpec(t *testing.T) {
-	t.Parallel()
-
-	spec := api.SelectionListWithDefaultSpec{Default: "standard"}
-	assert.True(t, spec.MatchDefault("standard"))
-	assert.False(t, spec.MatchDefault("premium"))
-
-	obj := &corev1.ConfigMap{
-		Labels: map[string]string{"class": "gold"}}
-
-	selector := api.SelectionListWithSpec{
-		MatchLabels: map[string]string{"class": "gold"},
-	}
-	assert.True(t, selector.SelectorMatch(obj))
-	assert.False(t, selector.SelectorMatch(nil))
-}
