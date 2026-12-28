@@ -6,7 +6,6 @@ package gvk
 import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	ctrl "sigs.k8s.io/controller-runtime"
 )
 
 // PreferredRESTMapping selects the first supported version that the server
@@ -28,19 +27,4 @@ func PreferredRESTMapping(mapper meta.RESTMapper, kind schema.GroupKind, version
 	}
 
 	return nil, &meta.NoKindMatchError{GroupKind: kind, SearchedVersions: versions}
-}
-
-func HasGVK(mapper meta.RESTMapper, gvk schema.GroupVersionKind) bool {
-	_, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
-	if err != nil {
-		if meta.IsNoMatchError(err) {
-			return false
-		}
-
-		ctrl.Log.WithName("gvk-check").Error(err, "failed to check RESTMapping", "gvk", gvk.String())
-
-		return false
-	}
-
-	return true
 }
