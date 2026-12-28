@@ -4,10 +4,6 @@
 package cache
 
 import (
-	"errors"
-	"sync"
-	"sync/atomic"
-
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -75,68 +71,6 @@ var _ = Describe("CompiledTargetsCache", func() {
 		Expect(value[0].Kind).To(Equal("Pod"))
 	})
 
-	It("builds missing values with GetOrBuild", func() {
-		var calls atomic.Int32
-
-		value, err := c.GetOrBuild("quota-a", func() ([]CompiledTarget, error) {
-			calls.Add(1)
-			return []CompiledTarget{target("Pod")}, nil
-		})
-
-		Expect(err).NotTo(HaveOccurred())
-		Expect(value).To(HaveLen(1))
-		Expect(value[0].Kind).To(Equal("Pod"))
-		Expect(calls.Load()).To(Equal(int32(1)))
-
-		cached, ok := c.Get("quota-a")
-		Expect(ok).To(BeTrue())
-		Expect(cached).To(HaveLen(1))
-	})
-
-	It("does not call build when key already exists", func() {
-		c.Set("quota-a", []CompiledTarget{target("Pod")})
-
-		value, err := c.GetOrBuild("quota-a", func() ([]CompiledTarget, error) {
-			return nil, errors.New("should not be called")
-		})
-
-		Expect(err).NotTo(HaveOccurred())
-		Expect(value).To(HaveLen(1))
-		Expect(value[0].Kind).To(Equal("Pod"))
-	})
-
-	It("does not store value when build fails", func() {
-		expectedErr := errors.New("compile failed")
-
-		value, err := c.GetOrBuild("quota-a", func() ([]CompiledTarget, error) {
-			return nil, expectedErr
-		})
-
-		Expect(err).To(MatchError(expectedErr))
-		Expect(value).To(BeNil())
-
-		_, ok := c.Get("quota-a")
-		Expect(ok).To(BeFalse())
-		Expect(c.Stats()).To(Equal(0))
-	})
-
-	It("returns a copy from GetOrBuild", func() {
-		value, err := c.GetOrBuild("quota-a", func() ([]CompiledTarget, error) {
-			return []CompiledTarget{target("Pod")}, nil
-		})
-		Expect(err).NotTo(HaveOccurred())
-
-		value[0].Kind = "Mutated"
-		value = append(value, target("Service"))
-
-		again, err := c.GetOrBuild("quota-a", func() ([]CompiledTarget, error) {
-			return []CompiledTarget{target("ShouldNotBuild")}, nil
-		})
-		Expect(err).NotTo(HaveOccurred())
-		Expect(again).To(HaveLen(1))
-		Expect(again[0].Kind).To(Equal("Pod"))
-	})
-
 	It("deletes existing values", func() {
 		c.Set("quota-a", []CompiledTarget{target("Pod")})
 
@@ -162,67 +96,4 @@ var _ = Describe("CompiledTargetsCache", func() {
 		Expect(ok).To(BeFalse())
 	})
 
-	It("prunes inactive keys", func() {
-		c.Set("quota-a", []CompiledTarget{target("Pod")})
-		c.Set("quota-b", []CompiledTarget{target("Service")})
-		c.Set("quota-c", []CompiledTarget{target("PersistentVolumeClaim")})
-
-		pruned := c.PruneActive(map[string]struct{}{
-			"quota-a": {},
-			"quota-c": {},
-		})
-
-		Expect(pruned).To(Equal(1))
-		Expect(c.Stats()).To(Equal(2))
-
-		_, ok := c.Get("quota-a")
-		Expect(ok).To(BeTrue())
-
-		_, ok = c.Get("quota-b")
-		Expect(ok).To(BeFalse())
-
-		_, ok = c.Get("quota-c")
-		Expect(ok).To(BeTrue())
-	})
-
-	It("prunes all keys when active set is empty", func() {
-		c.Set("quota-a", []CompiledTarget{target("Pod")})
-		c.Set("quota-b", []CompiledTarget{target("Service")})
-
-		Expect(c.PruneActive(map[string]struct{}{})).To(Equal(2))
-		Expect(c.Stats()).To(Equal(0))
-	})
-
-	It("is safe under concurrent GetOrBuild calls for the same key", func() {
-		var calls atomic.Int32
-		const workers = 32
-
-		start := make(chan struct{})
-		var wg sync.WaitGroup
-		wg.Add(workers)
-
-		for range workers {
-			go func() {
-				defer GinkgoRecover()
-				defer wg.Done()
-
-				<-start
-
-				value, err := c.GetOrBuild("quota-a", func() ([]CompiledTarget, error) {
-					calls.Add(1)
-					return []CompiledTarget{target("Pod")}, nil
-				})
-
-				Expect(err).NotTo(HaveOccurred())
-				Expect(value).To(HaveLen(1))
-				Expect(value[0].Kind).To(Equal("Pod"))
-			}()
-		}
-
-		close(start)
-		wg.Wait()
-
-		Expect(calls.Load()).To(Equal(int32(1)))
-		Expect(c.Stats()).To(Equal(1))
-	})
 })

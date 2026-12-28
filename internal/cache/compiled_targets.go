@@ -57,44 +57,6 @@ func (c *CompiledTargetsCache[K]) Set(key K, value []CompiledTarget) {
 	c.data[key] = out
 }
 
-func (c *CompiledTargetsCache[K]) GetOrBuild(key K, build func() ([]CompiledTarget, error)) ([]CompiledTarget, error) {
-	c.mu.RLock()
-	v, ok := c.data[key]
-	c.mu.RUnlock()
-
-	if ok {
-		out := make([]CompiledTarget, len(v))
-		copy(out, v)
-
-		return out, nil
-	}
-
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if v, ok := c.data[key]; ok {
-		out := make([]CompiledTarget, len(v))
-		copy(out, v)
-
-		return out, nil
-	}
-
-	built, err := build()
-	if err != nil {
-		return nil, err
-	}
-
-	stored := make([]CompiledTarget, len(built))
-	copy(stored, built)
-
-	c.data[key] = stored
-
-	out := make([]CompiledTarget, len(stored))
-	copy(out, stored)
-
-	return out, nil
-}
-
 func (c *CompiledTargetsCache[K]) Delete(key K) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -119,21 +81,4 @@ func (c *CompiledTargetsCache[K]) Stats() int {
 	defer c.mu.RUnlock()
 
 	return len(c.data)
-}
-
-func (c *CompiledTargetsCache[K]) PruneActive(active map[K]struct{}) int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	pruned := 0
-
-	for key := range c.data {
-		if _, ok := active[key]; !ok {
-			delete(c.data, key)
-
-			pruned++
-		}
-	}
-
-	return pruned
 }
